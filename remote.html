@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0A0A0F"><title>Legacy Remote</title><link rel="stylesheet" href="/css/remote.css"><link rel="icon" href="/icon.svg"></head>
+<body><section id="join" hidden><h1>Legacy<br>Remote</h1><p>Point your camera at the code on the TV, or type it here.</p><input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Code on the TV" placeholder="CODE"><button id="joinGo">Connect</button></section>
+<div id="app" hidden>
+<header><span id="conn"></span><span id="pace"></span></header>
+<section id="now"><div class="k">On the TV now</div><h1 id="nowT">…</h1><div class="meta"><span id="nowL"></span><b id="left"></b></div><div class="prog"><i id="prog"></i></div></section>
+<section id="tools"></section>
+<section id="ready"><div class="k">Get ready for next</div><p id="prep"></p></section>
+<section id="sound"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" step="5"><button id="blk">Black screen</button></section>
+<section><div class="k">The whole day <span>(hold a line to jump there)</span></div><ol id="list"></ol></section>
+<section id="more"><button id="copy">Copy our goals and SWOT</button><a href="/guide" target="_blank">Run sheet</a><button id="wipe">Clear everything (after a rehearsal)</button></section>
+<footer><div id="undo" hidden><span></span><button>Undo</button></div><button id="next"><i></i><small>Hold for next</small><span id="nextT">…</span></button></footer></div>
+<div id="sheet" hidden><div><h2></h2><p></p><button class="go"></button><button class="no">Keep going</button></div></div>
+<script type="module" src="/js/remote.js"></script></body></html>

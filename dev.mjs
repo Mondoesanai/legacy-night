@@ -1,0 +1,7 @@
+// local test server: node dev.mjs [port]
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const R = path.dirname(new URL(import.meta.url).pathname), T = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', json: 'application/json', woff2: 'font/woff2', m4a: 'audio/mp4', mp4: 'video/mp4', webp: 'image/webp', jpg: 'image/jpeg' }, db = new Map();
+http.createServer(async (q, s) => { const u = decodeURIComponent(q.url.split('?')[0]); if (globalThis.down) return q.destroy();
+  if (u === '/api/room') { let b = ''; for await (const c of q) b += c; const { room, me, doc } = JSON.parse(b), now = Date.now(); if (doc) db.set(room + me, JSON.stringify({ ...doc, t: now })); const get = k => JSON.parse(db.get(room + k) || 'null'); s.setHeader('content-type', 'application/json'); return s.end(JSON.stringify(me === 'tv' ? { now, docs: [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const d = get(i); return d && now - d.t < 60000 ? d : null; }) } : { now, tv: get('tv') })); }
+  let f = path.join(R, u === '/' ? 'index.html' : u); if (!f.startsWith(R)) return s.writeHead(403).end(); if (!fs.existsSync(f)) f += '.html'; if (!fs.existsSync(f)) return s.writeHead(404).end('no'); s.setHeader('content-type', T[f.split('.').pop()] || 'application/octet-stream'); s.setHeader('content-length', fs.statSync(f).size); fs.createReadStream(f).pipe(s);
+}).listen(+process.argv[2] || 4173, () => console.log('up'));
