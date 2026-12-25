@@ -4,6 +4,7 @@ import { actCard, el } from './scenes.js';
 import { loadType } from './flex.js';
 import { initWorld, world, S3, stage as stage3, colorFor, warmPhotos, HEX } from './world.js';
 import { makeUI, confetti } from './ui.js';
+import { makeKids } from './kids.js';
 import { Sound } from './audio.js';
 import { Assets } from './assets.js';
 import { TvLink, roomCode } from './net.js';
@@ -21,9 +22,10 @@ const save = () => { S.id = cue().id; LS.setItem('ln_state', JSON.stringify({ id
 const timer = () => { const t = S.timer; if (!t) return null; const left = t.running ? Math.max(0, (t.end - Date.now()) / 1000) : t.left; return { left, total: t.total, running: t.running && left > 0, done: t.done || (t.running && left <= 0) }; };
 const setTimer = (total, run) => { S.timer = total ? { total, left: total, running: !!run, end: Date.now() + total * 1000 } : null; save(); };
 const assets = new Assets(), snd = new Sound(assets), urls = new Map();
-const state = () => ({ i: S.i, id: cue().id, live: S.live, loaded: !!assets.ready, since: S.since, now: Date.now(), timer: timer(), vid: vid.hidden ? null : { t: +vid.currentTime.toFixed(1), d: +(vid.duration || 0).toFixed(1), p: !vid.paused, end: vid.ended }, vol: S.vol, black: S.black, data: { ...S.data, blocks: S.data.blocks.slice(-10) }, busy, undo: S.prev && Date.now() - S.prev.t < 20000 ? S.prev.id : null });
+const state = () => ({ i: S.i, id: cue().id, live: S.live, loaded: !!assets.ready, since: S.since, now: Date.now(), timer: timer(), vid: vid.hidden ? null : { t: +vid.currentTime.toFixed(1), d: +(vid.duration || 0).toFixed(1), p: !vid.paused, end: vid.ended }, vol: S.vol, black: S.black, data: { ...S.data, blocks: S.data.blocks.slice(-10) }, busy, kids: kids.info, undo: S.prev && Date.now() - S.prev.t < 20000 ? S.prev.id : null });
 
 // ---------- scenes ----------
+const kids = makeKids({ host: stage, snd, toast: t => toast(t), img: f => urls.get(f) || '/media/' + f, vol: () => S.vol, changed: () => link?.push() });
 let run = null, busy = false; const gl = $('#gl'), ui = makeUI({ $, S, timer, room: () => room, img: f => urls.get(f) || '/media/' + f, cue });
 const use3 = c => world.ok && !q.has('flat') && !!S3[c.scene];
 function build(c, fast) {
@@ -46,7 +48,7 @@ function warm() { const a = upcomingAudio(); snd.keepOnly(a); a.forEach(n => snd
 
 let token = 0, stingH = null;
 async function show(i, { first = false, resume = false } = {}) {
-  const my = ++token, c = CUES[i], old = run, oldVid = !vid.hidden; busy = true; S.i = i; S.since = resume ? S.since : Date.now();
+  kids.stop(); const my = ++token, c = CUES[i], old = run, oldVid = !vid.hidden; busy = true; S.i = i; S.since = resume ? S.since : Date.now();
   if (!resume) { setTimer(c.timer || (c.id === 'photo' ? 10 : 0), false); if (c.scene === 'picker') S.data.person[c.id] = S.data.person[c.id]?.replace(/\|.*/, '') + '|q'; }
   if (!resume && c.scene === 'picker' && /^undefined|^\|/.test(S.data.person[c.id] || '|')) S.data.person[c.id] = '';
   save(); link?.push(); warm(); ui.incomingClear(c); stingH?.stop(.3); stingH = null;
@@ -87,6 +89,7 @@ function cmd(c, from) {
   else if (c.do === 'set') { setPath(S.data, c.path, c.val); save(); }
   else if (c.do === 'score') { const t = S.data.teams[c.team]; if (t) { t.score = Math.max(0, t.score + c.d); snd.one('ding', { vol: .7 }); save(); } }
   else if (c.do === 'pick') { const id = cue().id, P = S.data.picks[id] ||= [], last = (S.data.person[id] || '').split('|')[0]; let who = c.who; if (!who) { let pool = PEOPLE.map(p => p.id).filter(p => !P.includes(p)); if (!pool.length) { S.data.picks[id] = []; pool = PEOPLE.map(p => p.id); } if (pool.length > 1) pool = pool.filter(p => p !== last); who = pool[Math.floor(Math.random() * pool.length)]; } if (who === 'none') S.data.person[id] = ''; else { if (!S.data.picks[id].includes(who)) S.data.picks[id].push(who); S.data.person[id] = who + '|' + Date.now().toString(36) + (c.who ? '|q' : ''); if (cue().smart) { const my = token; setTimer(cue().timer, false); setTimeout(() => { if (my === token && S.timer) { S.timer.running = true; S.timer.end = Date.now() + S.timer.left * 1000; save(); } }, c.who ? 1500 : 5600); } } save(); }
+  else if (c.do === 'kids') { if (c.mode === 'off') kids.stop(); else if (c.mode === 'done') kids.done(); else if (vid.hidden && !busy) kids.start(c.mode, c.who); }
   else if (c.do === 'fx') snd.one(c.name);
   else if (c.do === 'vol') { S.vol = Math.max(0, Math.min(1, c.v)); snd.setVol(S.vol); vid.volume = S.vol; save(); }
   else if (c.do === 'black') { S.black = c.on; $('#black').classList.toggle('on', S.black); }
@@ -100,16 +103,17 @@ setInterval(() => {
   run?.tick(); const t = timer(); if (!S.live || !t || !S.timer.running) { lastSec = null; return; }
   const s = Math.ceil(t.left), c = cue(); if (s !== lastSec) { lastSec = s; if (c.scene === 'game' && s <= 5 && s > 0) snd.one('beep', { vol: .8 }); if (s <= 0) { S.timer.running = false; S.timer.left = 0; S.timer.done = true; save(); if (c.scene === 'game') snd.one('buzzer'); else if (c.id !== 'photo') snd.one('ding'); run?.tick(); link?.push(); } }
 }, 100);
-let hold = 0; addEventListener('keydown', e => { if (!S.live || e.repeat && e.key !== 'ArrowRight') return; if (e.key === 'ArrowRight' || e.key === 'PageDown') { if (Date.now() - hold < 1200) return; hold = Date.now(); if (S.i + 1 < CUES.length) cmd({ do: 'goto', to: CUES[S.i + 1].id }); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (S.i > 0) cmd({ do: 'goto', to: CUES[S.i - 1].id }); } else if (e.key === ' ') { e.preventDefault(); if (!vid.hidden) cmd({ do: 'video', op: vid.paused ? 'play' : 'pause' }); else if (S.timer) cmd({ do: 'timer', op: timer().running ? 'pause' : 'start' }); } else if (e.key === 'b') cmd({ do: 'black', on: !S.black }); else if (e.key === 's') cmd({ do: 'pick' }); else if (e.key === 'f') document.documentElement.requestFullscreen?.().catch(() => {}); });
+let hold = 0; addEventListener('keydown', e => { if (!S.live || e.repeat && e.key !== 'ArrowRight') return; if (e.key === 'ArrowRight' || e.key === 'PageDown') { if (Date.now() - hold < 1200) return; hold = Date.now(); if (S.i + 1 < CUES.length) cmd({ do: 'goto', to: CUES[S.i + 1].id }); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (S.i > 0) cmd({ do: 'goto', to: CUES[S.i - 1].id }); } else if (e.key === ' ') { e.preventDefault(); if (!vid.hidden) cmd({ do: 'video', op: vid.paused ? 'play' : 'pause' }); else if (cue().scene === 'picker') cmd({ do: 'pick' }); else if (S.timer) cmd({ do: 'timer', op: timer().running ? 'pause' : 'start' }); } else if (e.key === 'm') cmd({ do: 'kids', mode: kids.info ? 'off' : 'mirror' }); else if (e.key === 'n') cmd({ do: 'kids', mode: 'noise' }); else if (e.key === 'k') cmd({ do: 'kids', mode: 'mission' }); else if (e.key === 'b') cmd({ do: 'black', on: !S.black }); else if (e.key === 's') cmd({ do: 'pick' }); else if (e.key === 'f') document.documentElement.requestFullscreen?.().catch(() => {}); });
 addEventListener('pagehide', save);
 
 // ---------- setup ----------
+$('#cam').onclick = async e => { try { await kids.ask(); e.target.textContent = 'Camera and mic are ready'; e.target.disabled = true; } catch { e.target.textContent = 'Blocked. Click the camera icon in the address bar, allow it, then tap here'; } };
 let room = LS.getItem('ln_room'); if (!room) { room = roomCode(); LS.setItem('ln_room', room); }
-const MODE = c => c.scene === 'swot' && c.q !== 'all' ? { mode: 'swot', q: c.q, prompt: SWOT[c.q][1] } : c.id === 'victories' ? { mode: 'win', prompt: 'What are you proud of in 2026?' } : c.id === 'smart' ? { mode: 'goals', prompt: 'Your goals for 2027' } : c.id === 'vb_make' || c.id === 'vb_think' || c.id === 'vb_share' ? { mode: 'board', prompt: 'One thing on your 2027 vision board' } : ['countdown', 'title', 'monument'].includes(c.scene) ? { mode: 'spin', prompt: 'Spin it' } : ['speaker', 'video', 'prayer', 'charge', 'points'].includes(c.scene) ? { mode: 'wait', prompt: '' } : { mode: 'cheer', prompt: '' };
+const MODE = c => c.scene === 'swot' && c.q !== 'all' ? { mode: 'swot', q: c.q, prompt: SWOT[c.q][1] } : c.id === 'victories' ? { mode: 'win', prompt: 'What are you proud of in 2026?' } : c.id === 'smart' ? { mode: 'goals', prompt: 'Your goals for 2027' } : c.id === 'vb_make' || c.id === 'vb_think' || c.id === 'vb_share' ? { mode: 'board', prompt: 'One thing on your 2027 vision board' } : ['countdown', 'monument'].includes(c.scene) ? { mode: 'spin', prompt: 'Spin it' } : ['speaker', 'video', 'prayer', 'charge', 'points', 'title'].includes(c.scene) ? { mode: 'wait', prompt: '' } : { mode: 'cheer', prompt: '' };
 const guestState = () => { const c = cue(); return { live: S.live, id: c.id, name: c.name, scene: c.scene, act: c.act, timer: timer(), now: Date.now(), open: S.data.phones !== false, taken: window.LN?.link ? LN.link.guestList().map(g => g.who).filter(Boolean) : [], ...MODE(c) }; };
 let thrown = 0; setInterval(() => { thrown = 0; }, 1000);
 function family(c) {
-  if (S.data.phones === false && c.do !== 'spin') return; const p = PEOPLE.find(x => x.id === c.who), name = p?.name || (c.who === 'lisa' ? 'Lisa' : 'Guest'), color = p ? colorFor(p.id) : 'bone', quiet = ['speaker', 'video', 'prayer', 'charge', 'points'].includes(cue().scene);
+  if (S.data.phones === false && c.do !== 'spin') return; const p = PEOPLE.find(x => x.id === c.who), name = p?.name || (c.who === 'lisa' ? 'Lisa' : 'Guest'), color = p ? colorFor(p.id) : 'bone', quiet = ['speaker', 'video', 'prayer', 'charge', 'points', 'title'].includes(cue().scene);
   if (c.do === 'spin') { const s = run?.stage; if (s && cue().scene !== 'winners') s.spinV = Math.max(-7, Math.min(7, s.spinV + (+c.v || 0) * 1.6)); return; }
   if (c.do === 'throw') { if (quiet) return; const n = Math.min(4, Math.max(1, c.n | 0 || 1)); for (let k = 0; k < n && thrown < 24; k++, thrown++) { if (run?.stage) run.stage.throwBlock(color); else ui.toss(color); } return; }
   const text = String(c.text || '').replace(/\s+/g, ' ').trim().slice(0, 90); if (!text) return; const K = ['win', 'swot', 'goal', 'board'].includes(c.kind) ? c.kind : 'win'; if (S.data.blocks.length > 260) return;

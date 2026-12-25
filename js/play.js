@@ -42,6 +42,9 @@ function screen() {
   return ['win', 'swot', 'goals', 'board', 'cheer', 'spin'].includes(st.mode) ? st.mode : 'wait';
 }
 const SAY = { win: ['win', 'What are you proud of?', 'Your win'], swot: ['swot', 'What do you think?', 'Your answer'], board: ['board', 'What’s on your vision board?', 'Your vision'] };
+// for anyone too young to type: tap one and it goes
+const TAPS = { win: ['I was brave', 'I learned something new', 'I helped my family', 'I made a friend', 'I got stronger'], board: ['Faith', 'Family', 'Fitness', 'Finance', 'An adventure', 'A new skill'], s: ['We love each other', 'We pray', 'We laugh', 'We help'], w: ['Listening', 'Being on time', 'Too much screen time'], o: ['Family trips', 'Read together', 'Work out together'], t: ['Giving up', 'Pride', 'Being too busy'], faith: ['Pray every day', 'Read my Bible'], family: ['Help at home', 'Use kind words'], fitness: ['Play outside every day', 'Get stronger'], finance: ['Save my money', 'Give to someone'] };
+const taps_ = k => `<div class="taps">${(TAPS[k] || []).map(t => `<button type="button" data-tap="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
 const HINT = { faith: 'Your faith goal', family: 'Your family goal', fitness: 'Your fitness goal', finance: 'Your money goal' };
 const qOf = () => st.mode === 'swot' && SWOT[st.q] ? st.q : '';
 const prompt = () => st.prompt || (qOf() ? SWOT[st.q][1] : st.mode === 'goals' ? 'Our goals for 2027' : SAY[st.mode]?.[1]) || '';
@@ -57,14 +60,14 @@ function html(s) {
   if (s === 'find') return `<div class="hello"><h2>Finding<br>the TV</h2>${cube()}<p>Keep this page open. Room ${esc(room)}.</p></div>`;
   if (s === 'early') return `<div class="hello"><h2>You’re<br>in.</h2>${cube()}<p>Tap the block while you wait. Your turn will pop up here.</p></div>`;
   if (s === 'closed') return `<div class="hello"><h2>Eyes<br>up.</h2>${cube()}<p>Phones are off for now. Look at the TV.</p></div>`;
-  if (s === 'wait') return `<div class="wait"><div class="ontv"><p>On the TV now</p><h2 id="tvName"></h2><b id="tvTime"></b></div>${cheerButton(false)}</div>`;
+  if (s === 'wait') return `<div class="wait"><div class="ontv"><p>On the TV now</p><h2 id="tvName"></h2><b id="tvTime"></b></div><p class="eyes">Eyes up.<br>Your turn will pop up here.</p></div>`;
   if (s === 'cheer') return `<div class="full">${cheerButton(true)}</div>`;
-  if (s === 'spin') return `<div class="spin"><h2>Spin it</h2><div id="pad" role="slider" tabindex="0" aria-label="Spin it: drag in circles" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">${wheel()}</div><div id="power" aria-hidden="true">${'<i></i>'.repeat(10)}</div><p>Drag your finger round and round.</p></div>`;
-  if (s === 'goals') return `<div class="goals"><h2 id="q"></h2>${PILLARS.map(p => { const k = boxKey('goals', p.id), d = entry(k); return `<form class="goal c-${p.c}" data-f="${k}" data-p="${p.id}"><h3>${p.t}<em></em></h3>${d.status === 'sent' ? `${block(d.sent, 'mini')}<button type="button" class="again" data-again="${k}">Change it</button>` : `${field(k, 2, HINT[p.id])}<button class="key send">Send</button><p class="err" role="alert"></p>`}</form>`; }).join('')}</div>`;
+  if (s === 'spin') return `<div class="spin"><h2>Spin it</h2><div id="pad" role="slider" tabindex="0" aria-label="Spin it: drag in circles" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">${wheel()}</div><div id="power" aria-hidden="true">${'<i></i>'.repeat(10)}</div><p>Drag your finger in circles. It spins what’s on the TV.</p></div>`;
+  if (s === 'goals') return `<div class="goals"><h2 id="q"></h2><p class="each">Send each one when you’re ready.</p>${PILLARS.map(p => { const k = boxKey('goals', p.id), d = entry(k); return `<form class="goal c-${p.c}" data-f="${k}" data-p="${p.id}"><h3>${p.t}<em></em></h3>${d.status === 'sent' ? `${block(d.sent, 'mini')}<button type="button" class="again" data-again="${k}">Change it</button>` : `${field(k, 2, HINT[p.id])}${taps_(p.id)}<button class="key send">Send</button><p class="err" role="alert"></p>`}</form>`; }).join('')}<button class="key" data-pass>Pass the phone</button></div>`;
   const k = boxKey(s), d = entry(k);
-  if (d.status === 'sent') return `<div class="done"><h2>It’s on<br>the TV</h2><div class="stage">${block(d.sent)}</div><button class="key again" data-again="${k}">Send another</button></div>`;
+  if (d.status === 'sent') return `<div class="done"><h2>It’s on<br>the TV</h2><div class="stage">${block(d.sent)}</div><button class="key" data-pass>Pass the phone</button><button class="key again" data-again="${k}">Send another</button></div>`;
   const q = qOf();
-  return `<form class="say" data-f="${k}">${q ? `<h4 class="c-${SWOT[q][2]}">${SWOT[q][0][0] + SWOT[q][0].slice(1).toLowerCase()}</h4>` : ''}<h2 id="q"></h2>${field(k, 3, SAY[s][2])}<div class="left"><span class="err" role="alert"></span><span class="n"></span></div><button class="key send">Send</button><div class="preview" aria-hidden="true"><div class="block"><p></p></div></div></form>`;
+  return `<form class="say" data-f="${k}">${q ? `<h4 class="c-${SWOT[q][2]}">${SWOT[q][0][0] + SWOT[q][0].slice(1).toLowerCase()}</h4>` : ''}<h2 id="q"></h2>${field(k, 3, SAY[s][2])}<div class="left"><span class="err" role="alert"></span><span class="n"></span></div><button class="key send">Send</button>${taps_(q || s)}<div class="preview" aria-hidden="true"><small>How it lands on the TV</small><div class="block"><p></p></div></div></form>`;
 }
 function wheel() {
   const C = ['#FF3D1F', '#FFC21A', '#00A862', '#1F3BFF', '#FF4F9A'], P = a => [150 + 148 * Math.sin(a), 150 - 148 * Math.cos(a)].map(n => n.toFixed(2)).join(' ');
@@ -118,6 +121,7 @@ async function submit(f) {
 $('#view').addEventListener('submit', e => { e.preventDefault(); submit(e.target); });
 $('#view').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; const d = box[k]; d.text = e.target.value; d.id = ''; d.status = 'idle'; save(); update(e.target.form); });
 $('#view').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.k) { e.preventDefault(); submit(e.target.form); } });
+$('#view').addEventListener('click', e => { if ('pass' in e.target.dataset) { picking = true; paint(); return scrollTo(0, 0); } const w = e.target.dataset.tap; if (w) { const f = e.target.closest('form'), t = f.querySelector('textarea'); if (t.readOnly) return; t.value = w; Object.assign(box[f.dataset.f], { text: w, id: '', status: 'idle' }); return submit(f); } });
 $('#view').addEventListener('click', e => { const k = e.target.dataset.again; if (!k) return; Object.assign(box[k], { status: 'idle', text: k.includes('|goals|') ? box[k].sent : '' }); save(); shown = ''; paint(); if (!k.includes('|goals|')) document.querySelector(`[data-k="${k}"]`)?.focus(); });
 
 // ---------- taps and spins ----------

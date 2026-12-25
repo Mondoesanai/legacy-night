@@ -116,3 +116,8 @@ body[data-me=cobalt] .ontv b{color:var(--bone)}
 #cube .f0{transform:translateZ(calc(var(--s) / 2))}#cube .f1{transform:rotateY(90deg) translateZ(calc(var(--s) / 2))}#cube .f2{transform:rotateX(90deg) translateZ(calc(var(--s) / 2))}#cube .f3{transform:rotateX(-90deg) translateZ(calc(var(--s) / 2))}#cube .f4{transform:rotateY(-90deg) translateZ(calc(var(--s) / 2))}#cube .f5{transform:rotateY(180deg) translateZ(calc(var(--s) / 2))}
 @media (max-height:700px){#view{padding-top:12px}.say h2{font-size:32px;margin-bottom:12px}.say h2.long{font-size:26px}.say textarea{min-height:100px}.say .send{min-height:72px}#cheer.big{min-height:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.eyes{margin:auto 0;font-size:min(10vw,46px);font-weight:900;font-stretch:104%;letter-spacing:-.03em;line-height:1.04}.each{font-size:20px;font-weight:700;margin:-6px 0 10px}.preview{flex-wrap:wrap;align-content:flex-start;gap:10px}.preview small{flex:0 0 100%;font-size:17px;font-weight:700;opacity:.75}.say:has(textarea:placeholder-shown) .preview,.say:has(input:placeholder-shown) .preview{visibility:hidden}
+.taps{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.taps button{padding:14px 16px;min-height:52px;font:inherit;font-size:19px;font-weight:800;background:#23232d;color:var(--bone);border:0}.taps button:active{background:var(--bone);color:var(--ink)}
+.done [data-pass],.goals [data-pass]{width:100%;min-height:80px;font-size:26px;font-weight:900}
+.done [data-pass]{margin-bottom:22px}
