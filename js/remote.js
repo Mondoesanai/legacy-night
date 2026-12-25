@@ -13,13 +13,13 @@ const tLeft = () => { const t = st?.timer; return t ? t.running ? Math.max(0, t.
 const vLeft = () => { const v = st?.vid; return v && v.d ? Math.max(0, v.d - v.t - (v.p ? (Date.now() - at) / 1000 : 0)) : null; };
 
 // ---------- moving the show: always an exact target, always from where we think we are ----------
-async function go(to, force) {
+async function go(to, force, picked) {
   if (!st?.live) return flash('Press Start on the laptop first', 'bad');
-  if (pend || Date.now() < lockUntil) return;
+  if (pend || (!picked && Date.now() < lockUntil)) return; // the lock only guards against a double NEXT
   const c = cur();
   if (!force) {
-    const l = vLeft(); if (c.video && l > 4 && !st.vid.end) return sheet(c.id === 'film' ? 'The film is still playing' : 'The trailer is still playing', `${fmt(l)} left. It moves on by itself${c.autoNext ? '' : ' to a still frame'} when it ends.`, `End it and go to ${CUES.find(x => x.id === to).name}`, () => go(to, true));
-    const t = CUES.find(x => x.id === to); if (t.scene === 'reveal' && !st.data.winners[t.award]) return sheet('No winner picked yet', 'Tap the winner’s name on this screen first. The TV keeps it secret until you reveal.', 'Reveal without a name', () => go(to, true));
+    const l = vLeft(); if (c.video && l > 4 && !st.vid.end) return sheet(c.id === 'film' ? 'The film is still playing' : 'The trailer is still playing', `${fmt(l)} left. It moves on by itself${c.autoNext ? '' : ' to a still frame'} when it ends.`, `End it and go to ${CUES.find(x => x.id === to).name}`, () => go(to, true, true));
+    const t = CUES.find(x => x.id === to); if (t.scene === 'reveal' && !st.data.winners[t.award]) return sheet('No winner picked yet', 'Tap the winner’s name on this screen first. The TV keeps it secret until you reveal.', 'Reveal without a name', () => go(to, true, true));
   }
   pend = to; paint(); const ok = await send({ do: 'goto', to, from: c.id }); pend = null;
   if (ok) { lockUntil = Date.now() + 2200; buzz(40); flash('On the TV: ' + CUES.find(x => x.id === to).name, 'done', 2200); } else flash('Did not go through. Hold again.', 'bad', 3000); paint();
@@ -34,10 +34,12 @@ function holdable(e, fill, ms, fn) {
 }
 holdable($('#next'), p => { $('#next i').style.transform = `scaleX(${p})`; }, HOLD, () => { if (st && nxt()) go(nxt().id); });
 $('#list').innerHTML = CUES.map((c, i) => (i === 0 || CUES[i - 1].act !== c.act ? `<li class="act">Act ${c.act}: ${ACTS[c.act].word.toLowerCase()}</li>` : '') + `<li data-id="${c.id}" tabindex="0"><i></i><time>${c.at}</time><div><b>${esc(c.name)}</b><small>${esc(c.lead)}</small></div></li>`).join('');
-document.querySelectorAll('#list [data-id]').forEach(li => holdable(li, p => { li.firstChild.style.width = p * 100 + '%'; }, 800, () => { if (st && li.dataset.id !== cur().id) go(li.dataset.id); }));
+document.querySelectorAll('#list [data-id]').forEach(li => holdable(li, p => { li.firstChild.style.width = p * 100 + '%'; }, 800, () => { if (st && li.dataset.id !== cur().id) go(li.dataset.id, false, true); }));
 $('#undo button').onclick = () => { if (st?.undo) go(st.undo, true); };
 $('#vol').oninput = e => { volT = Date.now(); clearTimeout(volD); const v = e.target.value / 100; volD = setTimeout(() => send({ do: 'vol', v }), 120); }; let volT = 0, volD = 0;
 $('#blk').onclick = () => st && send({ do: 'black', on: !st.black });
+$('#phones').onclick = () => st && send({ do: 'set', path: 'phones', val: st.data.phones === false });
+$('#blocks').onclick = e => { const b = e.target.dataset.unblock; if (b) send({ do: 'unblock', block: b }); }; let bk = '';
 $('#wipe').onclick = () => sheet('Clear everything?', 'This erases team scores, winners, goals and SWOT answers, and goes back to the countdown.', 'Yes, clear it', () => send({ do: 'reset' }));
 $('#copy').onclick = async () => { if (!st) return; const d = st.data, t = ['DAVIS FAMILY 2027', '', 'FAMILY GOALS', ...PILLARS.map(p => `${p.t}: ${d.goals[p.id] || '-'}`), ...Object.entries(SWOT).flatMap(([k, v]) => ['', v[0], ...d.swot[k].map(x => '- ' + x)])].join('\n'); try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); $('#copy').textContent = 'Copied'; } } catch {} };
 
@@ -80,5 +82,6 @@ function paint() {
   $('#prep').textContent = x ? (x.award && x.scene === 'reveal' ? (st.data.winners[x.award] ? `Winner locked: ${PEOPLE.find(p => p.id === st.data.winners[x.award])?.name}. ` : 'Pick the winner first. ') : '') + (x.prep || 'Nothing to set up.') : 'Nothing left.';
   const u = $('#undo'); u.hidden = !(st.undo && st.live) || !!pend; if (!u.hidden) u.firstChild.textContent = 'Wrong one? Go back to ' + CUES.find(z => z.id === st.undo).name;
   if (Date.now() - volT > 2500) $('#vol').value = Math.round(st.vol * 100); $('#blk').classList.toggle('on', st.black); $('#blk').textContent = st.black ? 'Show the TV' : 'Black screen';
+  const pf = st.data.phones !== false; $('#phones').textContent = pf ? 'Phones are on. Tap to pause them' : 'Phones are paused. Tap to turn on'; $('#phones').classList.toggle('on', !pf); const bs = (st.data.blocks || []).slice(-6).reverse(), kk = bs.map(b => b.id).join(); if (kk !== bk) { bk = kk; $('#blocks').innerHTML = bs.length ? '<div class="hint" style="margin:12px 0 8px">Latest from the family</div>' + bs.map(b => `<div class="it" style="margin-bottom:6px"><span><b>${esc(b.name)}</b> ${esc(b.text)}</span><button data-unblock="${esc(b.id)}">Remove</button></div>`).join('') : ''; }
   document.querySelectorAll('#list [data-id]').forEach(li => { const i = CUES.findIndex(z => z.id === li.dataset.id); li.classList.toggle('cur', i === st.i && st.live); li.classList.toggle('past', i < st.i); }); tools();
 }

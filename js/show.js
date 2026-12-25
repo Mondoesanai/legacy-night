@@ -70,11 +70,12 @@ export const CUES = [
   { id: 'charge', act: 6, at: '5:45', len: 2, name: 'Final Charge: the vision', lead: 'Mondoe Sr.', scene: 'charge', music: 'charge', prep: 'Bring everyone back. Lights low.' },
   { id: 'values', act: 6, at: '5:47', len: 4, name: 'Final Charge: DAVIS', lead: 'Mondoe Sr.', scene: 'values', music: 'charge', prep: 'Say each value together.' },
   { id: 'declare', act: 6, at: '5:51', len: 4, name: 'Final Charge: declarations', lead: 'Mondoe Sr.', scene: 'declare', music: 'charge', prep: 'Loud.' },
+  { id: 'built', act: 6, at: '5:54', len: 1, name: 'What we built today', lead: 'Everyone', scene: 'monument', music: 'closing', prep: 'Everything the family typed today flies together into 2027. Let it play, about 20 seconds.' },
   { id: 'prayer', act: 6, at: '5:55', len: 2, name: 'Closing prayer', lead: 'Mondoe Sr.', scene: 'prayer', music: 'bed_warm', prep: 'Everybody in. Hands together.' },
   { id: 'photo', act: 6, at: '5:57', len: 3, name: 'Family photo', lead: 'Everyone', scene: 'photo', music: 'victories', prep: 'Phone on a stand. START on the remote runs a 10-second countdown.' },
-  { id: 'closing', act: 6, at: '6:00', len: 0, name: 'Closing', lead: '', scene: 'closing', music: 'closing', prep: 'You did it.' },
+  { id: 'closing', act: 6, at: '6:00', len: 0, name: 'Closing', lead: '', scene: 'monument', music: 'closing', prep: 'You did it.' },
 ];
 export const SWOT = { s: ['STRENGTHS', 'What are we doing well?', 'green'], w: ['WEAKNESSES', 'Where do we need to improve?', 'red'], o: ['OPPORTUNITIES', 'What can we pursue together?', 'cobalt'], t: ['THREATS', 'What could keep us from who God called us to be?', 'pink'] };
-export const freshData = () => ({ winners: { nov: '', dec: '', year: '' }, teams: [1, 2, 3, 4, 5].map(n => ({ name: 'Team ' + n, score: 0 })), swot: { s: [], w: [], o: [], t: [] }, goals: { faith: '', family: '', fitness: '', finance: '' }, picks: {}, person: {}, lisaTopic: '' });
+export const freshData = () => ({ winners: { nov: '', dec: '', year: '' }, teams: [1, 2, 3, 4, 5].map(n => ({ name: 'Team ' + n, score: 0 })), swot: { s: [], w: [], o: [], t: [] }, goals: { faith: '', family: '', fitness: '', finance: '' }, picks: {}, person: {}, lisaTopic: '', blocks: [], phones: true });
 export const fmt = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 export const plan = at => { let [h, m] = at.split(':').map(Number); if (h < 9) h += 12; return h * 60 + m; };

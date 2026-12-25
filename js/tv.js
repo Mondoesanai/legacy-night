@@ -1,5 +1,9 @@
-import { CUES, PEOPLE, freshData, plan } from './show.js';
-import { SCENES, actCard, el } from './scenes.js';
+import { CUES, PEOPLE, SWOT, freshData, plan } from './show.js';
+import { SCENES } from './scenes2d.js';
+import { actCard, el } from './scenes.js';
+import { loadType } from './flex.js';
+import { initWorld, world, S3, stage as stage3, colorFor, warmPhotos, HEX } from './world.js';
+import { makeUI, confetti } from './ui.js';
 import { Sound } from './audio.js';
 import { Assets } from './assets.js';
 import { TvLink, roomCode } from './net.js';
@@ -7,7 +11,7 @@ const $ = s => document.querySelector(s), g = window.gsap, LS = localStorage, q 
 const stage = $('#stage'), holder = $('#holder'), vid = $('#vid');
 const size = () => { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s}) translate(-50%,-50%)`; }; addEventListener('resize', size); size();
 const COL = ['red', 'sun', 'green', 'cobalt', 'pink'];
-for (let i = 0; i < 5; i++) { const b = document.createElement('i'); b.className = COL[i]; b.style.left = i * 384 + 'px'; $('#wipe').append(b); }
+
 
 // ---------- state (survives a refresh) ----------
 const saved = (() => { try { return JSON.parse(LS.getItem('ln_state')) || {}; } catch { return {}; } })();
@@ -17,21 +21,25 @@ const save = () => { S.id = cue().id; LS.setItem('ln_state', JSON.stringify({ id
 const timer = () => { const t = S.timer; if (!t) return null; const left = t.running ? Math.max(0, (t.end - Date.now()) / 1000) : t.left; return { left, total: t.total, running: t.running && left > 0, done: t.done || (t.running && left <= 0) }; };
 const setTimer = (total, run) => { S.timer = total ? { total, left: total, running: !!run, end: Date.now() + total * 1000 } : null; save(); };
 const assets = new Assets(), snd = new Sound(assets), urls = new Map();
-const state = () => ({ i: S.i, id: cue().id, live: S.live, loaded: !!assets.ready, since: S.since, now: Date.now(), timer: timer(), vid: vid.hidden ? null : { t: +vid.currentTime.toFixed(1), d: +(vid.duration || 0).toFixed(1), p: !vid.paused, end: vid.ended }, vol: S.vol, black: S.black, data: S.data, busy, undo: S.prev && Date.now() - S.prev.t < 20000 ? S.prev.id : null });
+const state = () => ({ i: S.i, id: cue().id, live: S.live, loaded: !!assets.ready, since: S.since, now: Date.now(), timer: timer(), vid: vid.hidden ? null : { t: +vid.currentTime.toFixed(1), d: +(vid.duration || 0).toFixed(1), p: !vid.paused, end: vid.ended }, vol: S.vol, black: S.black, data: { ...S.data, blocks: S.data.blocks.slice(-10) }, busy, undo: S.prev && Date.now() - S.prev.t < 20000 ? S.prev.id : null });
 
 // ---------- scenes ----------
-let run = null, busy = false;
+let run = null, busy = false; const gl = $('#gl'), ui = makeUI({ $, S, timer, room: () => room, img: f => urls.get(f) || '/media/' + f, cue });
+const use3 = c => world.ok && !q.has('flat') && !!S3[c.scene];
 function build(c, fast) {
-  const root = el('scene'); const jobs = [], tls = [], offs = [], ctl = { root, dead: false };
-  const ctx = { cue: c, fast, st: () => ({ data: S.data, timer: timer() }), wall: assets.man.wall.map(f => 'p/' + f), img: f => urls.get(f) || '/media/' + f, has: f => urls.has(f), flush: k => assets.man.flush?.includes(k), photosOf: w => (assets.man.of?.[w] || []).map(f => 'p/' + f), fx: (n, v = 1) => { if (!ctl.dead && S.live) snd.one(n, { vol: v }); },
-    tl: o => { const t = g.timeline(o); tls.push(t); return t; }, every: (ms, f) => jobs.push(setInterval(() => ctl.dead || document.hidden || f(), ms)), after: (ms, f) => jobs.push(setTimeout(() => ctl.dead || f(), ms)), off: f => offs.push(f) };
-  // scenes are built off to the side but need layout for fitting type
-  holder.append(root); let r = {}; try { const old = g.context(() => { r = SCENES[c.scene]?.(ctx, root) || {}; }); ctl.g = old; } catch (e) { console.error('scene', c.id, e); root.className = 'scene cobalt'; root.innerHTML = `<div class="abs x" style="left:60px;top:420px;font-size:140px;white-space:normal">${c.name}</div>`; }
+  const root = el('scene'); const jobs = [], tls = [], offs = [], ctl = { root, dead: false }, three = use3(c);
+  const ctx = { cue: c, fast, st: () => ({ data: S.data, timer: timer() }), wall: assets.man.wall.map(f => 'p/' + f), img: f => urls.get(f) || '/media/' + f, has: f => urls.has(f), photosOf: w => (assets.man.of?.[w] || []).map(f => 'p/' + f), ui, confetti: (r, secs, n = 220) => offs.push(confetti(r, secs, n, 3)), fx: (n, v = 1) => { if (!ctl.dead && S.live) snd.one(n, { vol: v }); },
+    tl: o => { const t = g.timeline(o); tls.push(t); return t; }, every: (ms, f) => jobs.push(setInterval(() => ctl.dead || document.hidden || f(), ms)), after: (ms, f) => jobs.push(setTimeout(() => ctl.dead || f(), Math.max(0, ms))), off: f => offs.push(f) };
+  holder.append(root); let r = {}; gl.hidden = !three;
+  const make = (table, name) => { ctl.g = g.context(() => { r = table[name]?.(ctx, root) || {}; }); };
+  try { make(three ? S3 : SCENES, c.scene); }
+  catch (e) { console.error('scene', c.id, e); root.innerHTML = ''; root.className = 'scene'; gl.hidden = true; try { if (!three) throw e; make(SCENES, c.scene); } catch { root.className = 'scene cobalt'; root.innerHTML = `<div class="abs x" style="left:60px;top:420px;font-size:140px;white-space:normal">${c.name}</div>`; } }
+  const st3 = three ? stage3() : null; ctl.stage = st3;
   ctl.tick = () => { try { r.tick?.(ctx.st()); } catch (e) { if (!ctl.warned) { ctl.warned = 1; console.error('tick', c.id, e); } } };
-  ctl.kill = () => { ctl.dead = true; jobs.forEach(j => { clearInterval(j); clearTimeout(j); }); offs.forEach(f => f()); ctl.g?.kill(); g.killTweensOf(root.querySelectorAll('*')); root.remove(); };
+  ctl.kill = () => { ctl.dead = true; jobs.forEach(j => { clearInterval(j); clearTimeout(j); }); offs.forEach(f => f()); tls.forEach(t => t.kill()); ctl.g?.kill(); g.killTweensOf(root.querySelectorAll('*')); root.remove(); st3?.kill(); };
   ctl.tick(); return ctl;
 }
-const wipe = up => new Promise(res => { const b = document.querySelectorAll('#wipe i'); g.killTweensOf(b); if (up) g.fromTo(b, { scaleY: 0, transformOrigin: i => i % 2 ? '50% 0%' : '50% 100%' }, { scaleY: 1, duration: .42, ease: 'expo.inOut', stagger: { each: .045, from: 'center' }, onComplete: res }); else g.to(b, { scaleY: 0, transformOrigin: i => i % 2 ? '50% 100%' : '50% 0%', duration: .5, ease: 'expo.inOut', stagger: { each: .045, from: 'center' }, onComplete: res }); setTimeout(res, 900); });
+const wipe = (up, c) => ui.wipe(up, c);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function upcomingAudio() { const a = []; for (let k = S.i; k < Math.min(CUES.length, S.i + 3); k++) { const c = CUES[k]; c.music && a.push(c.music); c.sting && a.push(c.sting); c.card && a.push('act_' + c.act); } return [...new Set(a)]; }
 function warm() { const a = upcomingAudio(); snd.keepOnly(a); a.forEach(n => snd.load(n).catch(() => {})); const v = CUES.slice(S.i, S.i + 4).find(c => c.video); if (v) assets.video(v.video).catch(() => {}); }
@@ -41,17 +49,18 @@ async function show(i, { first = false, resume = false } = {}) {
   const my = ++token, c = CUES[i], old = run, oldVid = !vid.hidden; busy = true; S.i = i; S.since = resume ? S.since : Date.now();
   if (!resume) { setTimer(c.timer || (c.id === 'photo' ? 10 : 0), false); if (c.scene === 'picker') S.data.person[c.id] = S.data.person[c.id]?.replace(/\|.*/, '') + '|q'; }
   if (!resume && c.scene === 'picker' && /^undefined|^\|/.test(S.data.person[c.id] || '|')) S.data.person[c.id] = '';
-  save(); link?.push(); warm(); stingH?.stop(.3); stingH = null;
+  save(); link?.push(); warm(); ui.incomingClear(c); stingH?.stop(.3); stingH = null;
   if (oldVid) fadeVid(.45);
+  const seamless = oldVid && c.id === 'welcome' && use3(c);
   const noMusic = c.video || c.sting || (c.card && !resume);
   if (noMusic) snd.stop(c.video ? .6 : .9); else snd.play(c.music, { vol: c.musicVol ?? 1, fade: first ? .4 : 1.4 });
-  if (!first) { snd.one('whoosh' + (1 + i % 3), { vol: .7 }); await wipe(true); if (my !== token) return; }
-  old?.kill(); run = null; vid.pause(); vid.hidden = true; $('#card').innerHTML = '';
+  if (!first) { if (!seamless) snd.one('whoosh' + (1 + i % 3), { vol: .7 }); if (!seamless) await wipe(true, c); if (my !== token) return; }
+  old?.kill(); run = null; vid.pause(); if (!seamless) vid.hidden = true; $('#card').innerHTML = '';
   if (c.card && !resume) { const k = actCard($('#card'), c.act); snd.one('act_' + c.act, { delay: Math.max(0, .02) }); await Promise.all([wipe(false), wait(3300)]); if (my !== token) return; snd.one('whoosh1', { vol: .6 }); await wipe(true); if (my !== token) return; k.remove(); }
   if (c.video) { await playVideo(c, my, resume); if (my !== token) return; await wipe(false); }
   else {
     if (c.sting && !resume) { stingH = { stop() {} }; snd.one(c.sting).then(h => { if (my === token) stingH = h; else h?.stop(.2); }); }
-    run = build(c, resume); await wipe(false); if (my !== token) return;
+    run = build(c, resume); if (seamless) { await wait(120); vid.hidden = true; } else await wipe(false, c); if (my !== token) return;
     if (c.sting || c.card) { const d = c.sting && !resume ? (c.scene === 'reveal' ? 11000 : 8300) : 0; setTimeout(() => { if (my === token) snd.play(c.music, { vol: c.musicVol ?? 1, fade: 2.4 }); }, d); }
     if (c.auto && !resume) { S.timer = { total: c.timer, left: c.timer, running: true, end: Date.now() + c.timer * 1000 }; save(); }
   }
@@ -71,7 +80,8 @@ const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('
 
 // ---------- commands (phone or keyboard) ----------
 const setPath = (o, p, v) => { const k = p.split('.'), l = k.pop(); for (const x of k) { if (!Object.hasOwn(o, x)) return; o = o[x]; } if (l === '__proto__') return; o[l] = v; };
-function cmd(c) {
+function cmd(c, from) {
+  if (from?.guest || c.do === 'say' || c.do === 'throw' || c.do === 'spin') return family(c);
   if (c.do === 'goto') { const i = CUES.findIndex(x => x.id === c.to); if (i < 0 || !S.live) return; if (c.from && c.from !== cue().id) return; if (busy && Date.now() - S.since < 900) return; if (i !== S.i || c.again) { S.prev = { id: cue().id, t: Date.now() }; show(i); } }
   else if (c.do === 'timer') { const t = S.timer, l = timer(); if (c.set) setTimer(c.set, c.run); else if (!t) return; else if (c.op === 'start') { const left = l.left > 0 ? l.left : t.total; Object.assign(t, { left, running: true, done: false, end: Date.now() + left * 1000 }); if (cue().scene === 'game') snd.one('go'); } else if (c.op === 'pause') Object.assign(t, { left: l.left, running: false }); else if (c.op === 'reset') Object.assign(t, { left: t.total, running: false, done: false }); else if (c.op === 'add') { const left = Math.max(1, l.left + c.s); Object.assign(t, { left, total: Math.max(t.total, left), end: Date.now() + left * 1000, done: false }); } save(); }
   else if (c.do === 'set') { setPath(S.data, c.path, c.val); save(); }
@@ -81,6 +91,7 @@ function cmd(c) {
   else if (c.do === 'vol') { S.vol = Math.max(0, Math.min(1, c.v)); snd.setVol(S.vol); vid.volume = S.vol; save(); }
   else if (c.do === 'black') { S.black = c.on; $('#black').classList.toggle('on', S.black); }
   else if (c.do === 'video') { if (vid.hidden) return; if (c.op === 'play') vid.play().catch(() => {}); if (c.op === 'pause') vid.pause(); if (c.op === 'seek') vid.currentTime = Math.max(0, Math.min((vid.duration || 1) - .5, vid.currentTime + c.s)); }
+  else if (c.do === 'unblock') { const b = S.data.blocks.find(x => x.id === c.block); if (b) { S.data.blocks = S.data.blocks.filter(x => x !== b); if (b.kind === 'swot') S.data.swot[b.q] = S.data.swot[b.q].filter(t => t !== b.text); ui.incomingClear(); save(); } }
   else if (c.do === 'reset') { S.data = freshData(); save(); show(0); }
   run?.tick();
 }
@@ -94,7 +105,17 @@ addEventListener('pagehide', save);
 
 // ---------- setup ----------
 let room = LS.getItem('ln_room'); if (!room) { room = roomCode(); LS.setItem('ln_room', room); }
-const link = new TvLink(room, state, cmd); window.LN = { S, cmd, state, link, snd, assets, show, CUES, vid };
+const MODE = c => c.scene === 'swot' && c.q !== 'all' ? { mode: 'swot', q: c.q, prompt: SWOT[c.q][1] } : c.id === 'victories' ? { mode: 'win', prompt: 'What are you proud of in 2026?' } : c.id === 'smart' ? { mode: 'goals', prompt: 'Your goals for 2027' } : c.id === 'vb_make' || c.id === 'vb_think' || c.id === 'vb_share' ? { mode: 'board', prompt: 'One thing on your 2027 vision board' } : ['countdown', 'title', 'monument'].includes(c.scene) ? { mode: 'spin', prompt: 'Spin it' } : ['speaker', 'video', 'prayer', 'charge', 'points'].includes(c.scene) ? { mode: 'wait', prompt: '' } : { mode: 'cheer', prompt: '' };
+const guestState = () => { const c = cue(); return { live: S.live, id: c.id, name: c.name, scene: c.scene, act: c.act, timer: timer(), now: Date.now(), open: S.data.phones !== false, taken: window.LN?.link ? LN.link.guestList().map(g => g.who).filter(Boolean) : [], ...MODE(c) }; };
+let thrown = 0; setInterval(() => { thrown = 0; }, 1000);
+function family(c) {
+  if (S.data.phones === false && c.do !== 'spin') return; const p = PEOPLE.find(x => x.id === c.who), name = p?.name || (c.who === 'lisa' ? 'Lisa' : 'Guest'), color = p ? colorFor(p.id) : 'bone', quiet = ['speaker', 'video', 'prayer', 'charge', 'points'].includes(cue().scene);
+  if (c.do === 'spin') { const s = run?.stage; if (s && cue().scene !== 'winners') s.spinV = Math.max(-7, Math.min(7, s.spinV + (+c.v || 0) * 1.6)); return; }
+  if (c.do === 'throw') { if (quiet) return; const n = Math.min(4, Math.max(1, c.n | 0 || 1)); for (let k = 0; k < n && thrown < 24; k++, thrown++) { if (run?.stage) run.stage.throwBlock(color); else ui.toss(color); } return; }
+  const text = String(c.text || '').replace(/\s+/g, ' ').trim().slice(0, 90); if (!text) return; const K = ['win', 'swot', 'goal', 'board'].includes(c.kind) ? c.kind : 'win'; if (S.data.blocks.length > 260) return;
+  S.data.blocks.push({ id: c.id, who: p?.id || '', name, kind: K, q: c.q || '', p: c.p || '', text }); if (K === 'swot' && SWOT[c.q] && S.data.swot[c.q].length < 14) S.data.swot[c.q].push(text); save(); if (!quiet) { ui.incoming({ text, name, color, kind: K, p: c.p, face: p && `f/${p.id}.jpg` }); snd.one('ding', { vol: .7 }); run?.stage?.throwBlock(color, 1); } run?.tick();
+}
+const link = new TvLink(room, state, cmd, guestState); window.LN = { world, family, ui, build, get run() { return run; }, S, cmd, state, link, snd, assets, show, CUES, vid };
 const rurl = `${location.origin}/remote#${room}`; { const qr = qrcode(0, 'M'); qr.addData(rurl); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 3, scalable: true }); } $('#code').textContent = room; $('#host').textContent = location.host;
 setInterval(() => { if (!S.live) $('#rem').textContent = link.remotes || link.direct() ? '✓ Remote connected' : link.online ? 'No remote connected yet' : 'Offline. The show still plays; use the arrow keys.'; }, 700);
 let wake; const awake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }; document.addEventListener('visibilitychange', () => { if (!document.hidden && S.live) awake(); });
@@ -103,7 +124,7 @@ async function load() {
   const mb = Object.values(assets.man.files).reduce((s, f) => s + f.s, 0) / 1e6;
   for (;;) { try { await assets.all(p => { $('#bar').style.width = (p * 100).toFixed(1) + '%'; $('#pct').textContent = `${Math.floor(p * 100)}% of ${mb.toFixed(0)} MB${assets.retrying ? ' · Wi-Fi hiccup, still trying' : ''}`; }); break; } catch { await wait(4000); } }
   for (const f of Object.keys(assets.man.files)) if (/^[pcf]\//.test(f)) urls.set(f, await assets.url(f));
-  await Promise.all([...urls].map(([, u]) => { const i = new Image(); i.src = u; return i.decode().catch(() => {}); })); await document.fonts.load('900 100px Arch'); await document.fonts.load('italic 500 100px Bod');
+  await Promise.all([...urls].map(([, u]) => { const i = new Image(); i.src = u; return i.decode().catch(() => {}); })); await document.fonts.load('900 100px Arch'); await Promise.all(['900 extra-expanded 100px Arch', '900 extra-condensed 100px Arch', '800 100px Arch', 'italic 700 100px Bod'].map(f => document.fonts.load(f))); await loadType(); await initWorld(gl);
   $('#bar').style.width = '100%'; $('#msg').textContent = 'Everything is on this laptop. From here the show plays even if the Wi-Fi drops.'; $('#pct').textContent = `Ready · ${mb.toFixed(0)} MB saved${assets.noSpace ? ' (this browser is low on space, so do not close this tab)' : ''}`;
   const b = $('#go'); b.disabled = false; b.textContent = S.i > 0 ? `Pick up at: ${cue().name}` : 'Start the show';
   if (S.i > 0) { const a = document.createElement('button'); a.textContent = 'Start from the beginning'; a.style.cssText = 'background:none;color:var(--ink);padding:0;font-size:20px;text-decoration:underline'; a.onclick = () => { S.i = 0; S.timer = null; begin(false); }; b.after(a); }
