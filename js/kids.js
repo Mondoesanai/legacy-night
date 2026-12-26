@@ -1,4 +1,4 @@
-// Games for a room with only a few phones. The laptop's own camera and microphone are the controllers. Nothing is recorded, saved or sent.
+// Games for a room with only a few phones. The laptop's own camera and microphone are the controllers. Camera and sound games keep nothing and send nothing. Talk to the TV uses the browser speech service, which sends speech to Google while it listens.
 import { PEOPLE } from './show.js';
 import { Flex, STYLE } from './flex.js';
 import { el, esc } from './scenes.js';
