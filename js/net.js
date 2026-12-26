@@ -39,7 +39,7 @@ export class TvLink {
   ack(id) { const now = Date.now(); if (this.acks.some(a => a[0] === id)) return; this.acks = this.acks.filter(a => now - a[1] < 30000).slice(-199); this.acks.push([id, now]); }
   take(cmd, age, slot = 0) {
     if (!cmd || typeof cmd.id !== 'string') return;
-    const guest = slot >= OPS; if (guest) { cmd = guestCmd(cmd) && { ...guestCmd(cmd), ts: cmd.ts }; if (!cmd) return; }
+    const guest = slot >= OPS; if (guest && this.noGuests) return; if (guest) { cmd = guestCmd(cmd) && { ...guestCmd(cmd), ts: cmd.ts }; if (!cmd) return; }
     const quiet = guest && cmd.do !== 'say';        // taps and spins are fire-and-forget: no receipt, no extra traffic
     const peer = this.peers[slot];
     if (guest && !quiet && peer) peer.acks = [...(peer.acks || []).filter(x => x !== cmd.id), cmd.id].slice(-12);
@@ -93,6 +93,7 @@ export class TvLink {
   }
   direct() { return Object.keys(this.peers).filter(i => +i < OPS && this.isOpen(i)).length; }   // operator remotes only
   async answer(slot, offer) {
+    if (+slot >= OPS && this.noGuests) return;   // family phones are off: do not even open a line
     this.rtc[slot] = { oid: offer.oid };
     try {
       this.peers[slot]?.pc.close(); const pc = new RTCPeerConnection(ICE), p = this.peers[slot] = { pc };

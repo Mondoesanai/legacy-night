@@ -19,8 +19,9 @@ const COL = ['red', 'sun', 'green', 'cobalt', 'pink'];
 const saved = (() => { try { return JSON.parse(LS.getItem('ln_state')) || {}; } catch { return {}; } })();
 const S = { i: Math.max(0, CUES.findIndex(c => c.id === saved.id)), id: saved.id || CUES[0].id, since: saved.since || Date.now(), data: Object.assign(freshData(), saved.data || {}), vol: saved.vol ?? 1, mute: !!saved.mute, mix: { music: 1, fx: 1, video: 1, ...saved.mix }, black: false, live: false, timer: saved.timer || null, prev: null };
 let clock = null;
+if (!saved.np) S.data.phones = false;   // the family chose no phones; a laptop that rehearsed with them on starts clean
 const cue = () => CUES[S.i];
-const save = () => { S.id = cue().id; LS.setItem('ln_state', JSON.stringify({ id: S.id, since: S.since, data: S.data, vol: S.vol, mute: S.mute, mix: S.mix, clock: clock?.data(), timer: S.timer })); };
+const save = () => { S.id = cue().id; LS.setItem('ln_state', JSON.stringify({ np: 1, id: S.id, since: S.since, data: S.data, vol: S.vol, mute: S.mute, mix: S.mix, clock: clock?.data(), timer: S.timer })); };
 const timer = () => { const t = S.timer; if (!t) return null; const left = t.running ? Math.max(0, (t.end - Date.now()) / 1000) : t.left; return { left, total: t.total, running: t.running && left > 0, done: t.done || (t.running && left <= 0) }; };
 const setTimer = (total, run) => { S.timer = total ? { total, left: total, running: !!run, end: Date.now() + total * 1000 } : null; save(); };
 const assets = new Assets(), snd = new Sound(assets), urls = new Map();
@@ -90,17 +91,18 @@ function cmd(c, from) {
   if (from?.guest || c.do === 'say' || c.do === 'throw' || c.do === 'spin') return family(c);
   if (c.do === 'goto') { const i = CUES.findIndex(x => x.id === c.to); if (i < 0 || !S.live) return; if (c.from && c.from !== cue().id) return; if (busy && Date.now() - S.since < 900) return; if (i !== S.i || c.again) { S.prev = { id: cue().id, t: Date.now() }; show(i); } }
   else if (c.do === 'timer') { const t = S.timer, l = timer(); if (c.set) setTimer(c.set, c.run); else if (!t) return; else if (c.op === 'start') { const left = l.left > 0 ? l.left : t.total; Object.assign(t, { left, running: true, done: false, end: Date.now() + left * 1000 }); if (cue().scene === 'game') snd.one('go'); } else if (c.op === 'pause') Object.assign(t, { left: l.left, running: false }); else if (c.op === 'reset') Object.assign(t, { left: t.total, running: false, done: false }); else if (c.op === 'add') { const left = Math.max(1, l.left + c.s); Object.assign(t, { left, total: Math.max(t.total, left), end: Date.now() + left * 1000, done: false }); } save(); }
-  else if (c.do === 'set') { setPath(S.data, c.path, c.val); save(); }
+  else if (c.do === 'set') { setPath(S.data, c.path, c.val); save(); if (c.path === 'phones') { link.noGuests = S.data.phones === false; phonesUI(); } }
   else if (c.do === 'score') { const t = S.data.teams[c.team]; if (t) { t.score = Math.max(0, t.score + c.d); snd.one('ding', { vol: .7 }); save(); } }
   else if (c.do === 'pick') { const id = cue().id, P = S.data.picks[id] ||= [], last = (S.data.person[id] || '').split('|')[0]; let who = c.who; if (!who) { let pool = PEOPLE.map(p => p.id).filter(p => !P.includes(p)); if (!pool.length) { S.data.picks[id] = []; pool = PEOPLE.map(p => p.id); } if (pool.length > 1) pool = pool.filter(p => p !== last); who = pool[Math.floor(Math.random() * pool.length)]; } if (who === 'none') S.data.person[id] = ''; else { if (!S.data.picks[id].includes(who)) S.data.picks[id].push(who); S.data.person[id] = who + '|' + Date.now().toString(36) + (c.who ? '|q' : ''); if (cue().smart) { const my = token; setTimer(cue().timer, false); setTimeout(() => { if (my === token && S.timer) { S.timer.running = true; S.timer.end = Date.now() + S.timer.left * 1000; save(); } }, c.who ? 1500 : 5600); } } save(); }
   else if (c.do === 'kids') { if (c.mode === 'off') kids.stop(); else if (c.mode === 'done') kids.done(); else if (vid.hidden && !busy) kids.start(c.mode, c.who); }
   else if (c.do === 'fx') snd.one(c.name);
   else if (c.do === 'vol') { const v = Math.max(0, Math.min(1, +c.v || 0)); if (c.ch && c.ch in S.mix) S.mix[c.ch] = v; else if ('mute' in c) S.mute = !!c.mute; else { S.vol = v; S.mute = false; } levels(); save(); }
+  else if (c.do === 'hush') { snd.hush(); stingH = null; if (cue().scene === 'comedy' && !busy) { const o = run; run = build(cue(), true); o?.kill(); const r = run; setTimeout(() => r.dead || r.g?.getTweens?.().forEach(t => t.pause()), 1300); } }
   else if (c.do === 'clock') { clock.cmd(c); save(); }
   else if (c.do === 'black') { S.black = c.on; $('#black').classList.toggle('on', S.black); }
   else if (c.do === 'video') { if (vid.hidden) return; if (c.op === 'play') vid.play().catch(() => {}); if (c.op === 'pause') vid.pause(); if (c.op === 'seek') vid.currentTime = Math.max(0, Math.min((vid.duration || 1) - .5, vid.currentTime + c.s)); }
   else if (c.do === 'unblock') { const b = S.data.blocks.find(x => x.id === c.block); if (b) { S.data.blocks = S.data.blocks.filter(x => x !== b); if (b.kind === 'swot') S.data.swot[b.q] = S.data.swot[b.q].filter(t => t !== b.text); ui.incomingClear(); save(); } }
-  else if (c.do === 'reset') { S.data = freshData(); save(); show(0); }
+  else if (c.do === 'reset') { S.data = freshData(); link.noGuests = true; phonesUI(); save(); show(0); }
   run?.tick();
 }
 let lastSec = null;
@@ -136,7 +138,7 @@ function family(c) {
   const text = String(c.text || '').replace(/\s+/g, ' ').trim().slice(0, 90); if (!text) return; const K = ['win', 'swot', 'goal', 'board'].includes(c.kind) ? c.kind : 'win'; if (S.data.blocks.length > 260) return;
   S.data.blocks.push({ id: c.id, who: p?.id || '', name, kind: K, q: c.q || '', p: c.p || '', text }); if (K === 'swot' && SWOT[c.q] && S.data.swot[c.q].length < 14) S.data.swot[c.q].push(text); save(); if (!quiet) { ui.incoming({ text, name, color, kind: K, p: c.p, face: p && `f/${p.id}.jpg` }); snd.one('ding', { vol: .7 }); run?.stage?.throwBlock(color, 1); } run?.tick();
 }
-const link = new TvLink(room, state, cmd, guestState); window.LN = { world, family, ui, build, get run() { return run; }, S, cmd, state, link, snd, assets, show, CUES, vid };
+const link = new TvLink(room, state, cmd, guestState); link.noGuests = S.data.phones === false; const phonesUI = () => stage.classList.toggle('nophones', S.data.phones === false); phonesUI(); window.LN = { world, family, ui, build, get run() { return run; }, S, cmd, state, link, snd, assets, show, CUES, vid };
 const rurl = `${location.origin}/remote#${room}`; { const qr = qrcode(0, 'M'); qr.addData(rurl); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 3, scalable: true }); } $('#code').textContent = room; $('#host').textContent = location.host;
 setInterval(() => { if (!S.live) $('#rem').textContent = link.remotes || link.direct() ? '✓ Remote connected' : link.online ? 'No remote connected yet' : 'Offline. The show still plays; use the arrow keys.'; }, 700);
 let wake; const awake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }; document.addEventListener('visibilitychange', () => { if (!document.hidden && S.live) awake(); });

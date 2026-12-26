@@ -45,7 +45,7 @@ export const SCENES = {
     const isL = [1, 1, 1, 1, 1], order = [1, 3, 0, 4, 2];
     const b = el('abs bone', '', 'left:0;right:0;bottom:0;height:250px;z-index:3'); b.innerHTML = `<div class="x a" style="position:absolute;left:48px;top:44px">Davis Family</div><div class="x bb" style="position:absolute;left:48px;top:136px">Legacy Day</div><div class="timer c" style="position:absolute;right:44px;top:44px;font-size:214px"></div>`; r.append(b); fit(b.querySelector('.a'), 700, 90); fit(b.querySelector('.bb'), 850, 90); const c = b.querySelector('.c');
     ctx.every(1150, () => { const i = order[n++ % 5]; const back = n % 40 > 32; if (back) { if (!isL[i]) { S[i].put(letter(i)); isL[i] = 1; } } else { S[i].put(pic(ctx, pics[k++ % pics.length])); isL[i] = 0; } });
-    return { tick(st) { const d = new Date(), t = new Date(d); t.setHours(ctx.cue.until[0], ctx.cue.until[1], 0, 0); let s = (t - d) / 1000; const txt = st.timer && st.timer.running ? fmt(st.timer.left) : s > 0 && s < 5400 ? fmt(s) : 'SOON'; if (c.textContent !== txt) { c.textContent = txt; c.style.fontSize = (txt.length > 5 ? 168 : 214) + 'px'; c.style.top = (txt.length > 5 ? 62 : 44) + 'px'; } } };
+    return { tick(st) { const s = (Date.parse(ctx.cue.until) - Date.now()) / 1000; const txt = st.timer && st.timer.running ? fmt(st.timer.left) : s > 0 && s < 5400 ? fmt(s) : 'SOON'; if (c.textContent !== txt) { c.textContent = txt; c.style.fontSize = (txt.length > 5 ? 168 : 214) + 'px'; c.style.top = (txt.length > 5 ? 62 : 44) + 'px'; } } };
   },
   title(ctx, r) {
     const { cols, b } = lockup(r), tl = ctx.tl(); tl.from(cols, { yPercent: i => i % 2 ? 100 : -100, duration: .9, ease: EX, stagger: .06 }, 0).from(b, { yPercent: 100, duration: .8, ease: EX }, .35);

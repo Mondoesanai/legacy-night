@@ -21,7 +21,7 @@ export const PILLARS = [
 const M = 60;
 // at = planned clock time, len = planned minutes, prep = what the operator gets ready
 export const CUES = [
-  { id: 'arrival', act: 1, at: '10:00', len: 60, name: 'Countdown', lead: 'Dad and Mommy', scene: 'countdown', music: 'arrival', until: [11, 0], prep: 'Go over the agenda. Test sound. Cups, bows, candy canes and string out. Awards hidden.' },
+  { id: 'arrival', act: 1, at: '10:00', len: 60, name: 'Countdown', lead: 'Dad and Mommy', scene: 'countdown', music: 'arrival', until: '2026-12-26T11:00:00-07:00', prep: 'Go over the agenda. Test sound. Cups, bows, candy canes and string out. Awards hidden.' },
   { id: 'trailer', act: 1, at: '11:00', len: 1.3, name: 'Opening trailer', lead: 'Production', scene: 'video', video: 'trailer', autoNext: true, prep: 'Lights down. Everyone seated.' },
   { id: 'welcome', act: 1, at: '11:01', len: 2, name: 'Setting the Frame', lead: 'Dad', scene: 'title', music: 'bed_speak', prep: 'Dad walks up as the title lands. Frame and mindset for the day.' },
   { id: 'olympics', act: 1, at: '11:03', len: 7, name: 'Official Kickoff', lead: 'Shiloh Shalom', scene: 'olympics', music: 'games_a', musicVol: .5, card: true, prep: 'Pair up partners. Type team names on the remote.' },
@@ -29,7 +29,7 @@ export const CUES = [
   { id: 'bows', act: 1, at: '11:25', len: 10, name: 'Christmas Bow Throw', lead: 'Honor, with Dad helping', scene: 'game', no: 2, title: ['BOW', 'THROW'], by: 'with Honor', c: 'green', rules: ['One partner throws. One partner is the target.', 'Every bow that sticks is a point.', 'Swap and go again.'], timer: M, music: 'games_b', prep: 'Christmas gift bows.' },
   { id: 'canes', act: 1, at: '11:35', len: 9, name: 'Candy Cane on a String', lead: 'Leeani, with Mommy helping', scene: 'game', no: 3, title: ['CANDY CANE', 'ON A STRING'], by: 'with Leeani', c: 'pink', rules: ['Candy cane on a string. No hands.', 'Hook as many as you can.', 'Most canes when time runs out wins.'], timer: M, music: 'games_a', prep: 'Candy canes and string.' },
   { id: 'winners', act: 1, at: '11:44', len: 1, name: 'Game winners', lead: 'Shiloh', scene: 'winners', music: 'celebrate', prep: 'Check the scores on the remote BEFORE you tap. Not keeping score? Hold the next line in the list to skip this.' },
-  { id: 'comedy', act: 1, at: '11:45', len: 5, name: 'Comedy: Zayden', lead: 'Zayden', scene: 'comedy', who: 'zayden', sting: 'intro_5', prep: 'Sound buttons appear on the remote: use them on the punchlines.' },
+  { id: 'comedy', act: 1, at: '11:45', len: 5, name: 'Comedy: Zayden', lead: 'Zayden', scene: 'comedy', who: 'zayden', sting: 'intro_5', prep: 'Sound buttons on the remote: use them on the punchlines. “End comedy now” cuts straight to the next part.' },
   { id: 'blindfold', act: 1, at: '11:50', len: 15, name: 'Blindfold Challenge', lead: 'Zion', scene: 'game', no: 0, title: ['BLINDFOLD', 'CHALLENGE'], by: 'with Zion', c: 'ink', rules: ['One partner can’t see. One partner can only talk.', 'Listen. Trust. Move.', 'Then switch.'], timer: 3 * M, music: 'blindfold', prep: 'Blindfolds. Clear path, nothing to trip on.' },
   { id: 'debrief', act: 1, at: '12:05', len: 5, name: 'Blindfold talk-back', lead: 'Zion', scene: 'prompts', title: 'WHAT DID WE LEARN?', sub: '', prompts: ['What made it easy to trust?', 'What made it hard to hear?', 'Where does this happen at home?'], music: 'focus', prep: 'Short and honest.' },
   { id: 'lunch', act: 1, at: '12:10', len: 35, name: 'Lunch', lead: 'Mommy, with Honor and Leeani helping', scene: 'wall', title: 'LUNCH', sub: 'Christmas leftovers', timer: 35 * M, auto: true, music: 'lunch', prep: 'Christmas leftovers. Honor and Leeani help Mommy.' },
@@ -75,6 +75,6 @@ export const CUES = [
   { id: 'closing', act: 5, at: '6:00', len: 0, name: 'Closing', lead: '', scene: 'monument', music: 'closing', prep: 'You did it.' },
 ];
 export const SWOT = { s: ['STRENGTHS', 'What are we doing well?', 'green'], w: ['WEAKNESSES', 'Where do we need to improve?', 'red'], o: ['OPPORTUNITIES', 'What can we pursue together?', 'cobalt'], t: ['THREATS', 'What could keep us from who God called us to be?', 'pink'] };
-export const freshData = () => ({ winners: { nov: '', dec: '', year: '' }, teams: [1, 2, 3, 4, 5].map(n => ({ name: 'Team ' + n, score: 0 })), swot: { s: [], w: [], o: [], t: [] }, goals: { faith: '', family: '', fitness: '', finance: '' }, picks: {}, person: {}, lisaTopic: '', blocks: [], phones: true });
+export const freshData = () => ({ winners: { nov: '', dec: '', year: '' }, teams: [1, 2, 3, 4, 5].map(n => ({ name: 'Team ' + n, score: 0 })), swot: { s: [], w: [], o: [], t: [] }, goals: { faith: '', family: '', fitness: '', finance: '' }, picks: {}, person: {}, lisaTopic: '', blocks: [], phones: false });
 export const fmt = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 export const plan = at => { let [h, m] = at.split(':').map(Number); if (h < 9) h += 12; return h * 60 + m; };

@@ -51,3 +51,5 @@ canvas.conf{position:absolute;inset:0;z-index:30;pointer-events:none}
 .inc .fc:empty{display:none}
 .inc .tx{font-weight:900;font-stretch:105%;letter-spacing:-.035em;line-height:1;overflow-wrap:break-word}.inc .nm{font-size:62px}
 #cam{font:inherit;font-weight:800;font-size:18px;padding:14px 18px;margin-top:12px;background:#23232d;color:var(--bone);border:0;cursor:pointer}#cam:disabled{background:var(--green)}
+
+.nophones .invite{display:none!important}.nophones .home{width:1920px!important}.nophones .makeit{width:1344px!important}
