@@ -94,9 +94,9 @@ export const S3 = {
     ctx.ui.arrival(r); return { tick: ctx.ui.arrivalTick };
   },
   title(ctx, r) {
-    const st = cur = new Stage(ctx, { bg: 'ink' }), P = five(st), p = st.p; p.sway = 0; P.forEach(q => letterFace(q, 0, undefined, 1, true)); const band = ctx.fast ? null : ctx.ui.band(r, 'Family Legacy Summit');
+    const st = cur = new Stage(ctx, { bg: 'ink' }), P = five(st), p = st.p; p.sway = 0; P.forEach(q => letterFace(q, 0, undefined, 1, true)); const band = ctx.fast ? null : ctx.ui.band(r, 'Family Legacy Day');
     const L = P.map(q => { const G = text3(LET[q.i], { f: 'n', depth: .34, c: ON[C5[q.i]] }), w = G.w; G.scale.set(LET[q.i] === 'I' ? .3 / w : .8 / w, H * .632, .01); G.position.set(-(LET[q.i] === 'I' ? .3 : .8) / 2, H * .296, .5); G.children.forEach(m => m.children[0].position.z = 0); q.g.add(G); G.visible = false; return G; });
-    const t1 = text3('FAMILY LEGACY SUMMIT', { c: 'red', side: 'ink', depth: .5, max: 6 }); t1.position.set(-t1.w / 2, 0, 1.75); st.root.add(t1); const tl = ctx.tl(), h = ctx.fast ? 0 : .7;
+    const t1 = text3('FAMILY LEGACY DAY', { c: 'red', side: 'ink', depth: .5, max: 6 }); t1.position.set(-t1.w / 2, 0, 1.75); st.root.add(t1); const tl = ctx.tl(), h = ctx.fast ? 0 : .7;
     // begins as the flat poster the trailer ends on, then turns out to be a real place
     tl.call(() => { P.forEach(q => q.face(0)); L.forEach(G => G.visible = true); band && g.to(band, { yPercent: 105, duration: .6, ease: 'power3.in' }); ctx.fx('whoosh2', .8); }, null, h).to(p, { dist: 10.7, yaw: .46, pitch: .13, y: 1.3, z: .4, sway: 1, duration: 2.6, ease: IO }, h).to(L.map(G => G.scale), { z: 1, duration: 1.4, ease: EX, stagger: .08 }, h + .5); P.forEach((q, i) => tl.to(q.g.position, { x: (i - 2) * 1.12, z: -Math.abs(i - 2) * .16, duration: 2, ease: IO }, h + .3)); rise(t1, tl, h + 1.5); st.color('bone', 1.4, h + .4);
     tl.to(p, { yaw: -.42, duration: 16, ease: 'sine.inOut', yoyo: true, repeat: -1 }, h + 3.4); P.forEach((q, i) => tl.to(q.g.position, { y: .16, duration: 2.4 + i * .3, ease: 'sine.inOut', yoyo: true, repeat: -1 }, h + 3 + i * .3)); return {};

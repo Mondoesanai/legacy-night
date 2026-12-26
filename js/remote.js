@@ -1,4 +1,4 @@
-import { CUES, ACTS, PEOPLE, PILLARS, SWOT, fmt, plan } from './show.js';
+import { CUES, ACTS, actName, PEOPLE, PILLARS, SWOT, fmt, plan } from './show.js';
 import { RemoteLink } from './net.js';
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let room = (location.hash.slice(1) || localStorage.getItem('ln_remote') || '').toUpperCase(), st = null, at = 0, link = null, pend = null, lockUntil = 0;
@@ -33,7 +33,7 @@ function holdable(e, fill, ms, fn) {
   e.addEventListener('keydown', v => { if (v.key === 'Enter' && !v.repeat) fn(); });
 }
 holdable($('#next'), p => { $('#next i').style.transform = `scaleX(${p})`; }, HOLD, () => { if (st && nxt()) go(nxt().id); });
-$('#list').innerHTML = CUES.map((c, i) => (i === 0 || CUES[i - 1].act !== c.act ? `<li class="act">Act ${c.act}: ${ACTS[c.act].word.toLowerCase()}</li>` : '') + `<li data-id="${c.id}" tabindex="0"><i></i><time>${c.at}</time><div><b>${esc(c.name)}</b><small>${esc(c.lead)}</small></div></li>`).join('');
+$('#list').innerHTML = CUES.map((c, i) => (i === 0 || CUES[i - 1].act !== c.act ? `<li class="act">${esc(actName(c.act))}</li>` : '') + `<li data-id="${c.id}" tabindex="0"><i></i><time>${c.at}</time><div><b>${esc(c.name)}</b><small>${esc(c.lead)}</small></div></li>`).join('');
 document.querySelectorAll('#list [data-id]').forEach(li => holdable(li, p => { li.firstChild.style.width = p * 100 + '%'; }, 800, () => { if (st && li.dataset.id !== cur().id) go(li.dataset.id, false, true); }));
 $('#undo button').onclick = () => { if (st?.undo) go(st.undo, true); };
 $('#vol').oninput = e => { volT = Date.now(); clearTimeout(volD); const v = e.target.value / 100; volD = setTimeout(() => send({ do: 'vol', v }), 120); }; let volT = 0, volD = 0;
