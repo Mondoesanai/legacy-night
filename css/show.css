@@ -48,5 +48,6 @@ canvas.conf{position:absolute;inset:0;z-index:30;pointer-events:none}
 #incoming{position:absolute;inset:0;z-index:40;pointer-events:none;overflow:hidden;perspective:1600px}
 .inc{border:12px solid var(--bone);position:absolute;left:192px;right:192px;bottom:56px;height:384px;display:flex;transform-style:preserve-3d;filter:drop-shadow(0 26px 0 rgba(0,0,0,.28))}
 .inc .fc{flex:0 0 273px;overflow:hidden}.inc .fc img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}.inc .bd{flex:1;padding:38px 48px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.inc .fc:empty{display:none}
 .inc .tx{font-weight:900;font-stretch:105%;letter-spacing:-.035em;line-height:1;overflow-wrap:break-word}.inc .nm{font-size:62px}
 #cam{font:inherit;font-weight:800;font-size:18px;padding:14px 18px;margin-top:12px;background:#23232d;color:var(--bone);border:0;cursor:pointer}#cam:disabled{background:var(--green)}
